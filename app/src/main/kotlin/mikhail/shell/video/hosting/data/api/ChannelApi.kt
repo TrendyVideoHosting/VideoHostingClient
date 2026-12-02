@@ -20,8 +20,6 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ChannelApi {
-    @GET("channels/{channel_id}/details")
-    suspend fun fetchChannelDetails(@Path("channel_id") channelId: Long): ChannelForUserDto
     @Multipart
     @POST("channels")
     suspend fun createChannel(
@@ -56,6 +54,8 @@ interface ChannelApi {
     ): ChannelForUserDto
     @GET("channels/{channel_id}")
     suspend fun fetchChannel(@Path("channel_id") channelId: Long): ChannelDto
+    @GET("channels/{channel_id}/details")
+    suspend fun fetchChannelDetails(@Path("channel_id") channelId: Long): ChannelForUserDto
     @DELETE("channels/{channel_id}")
     suspend fun removeChannel(@Path("channel_id") channelId: Long)
     @GET("channels/existence")

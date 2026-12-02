@@ -10,7 +10,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import mikhail.shell.video.hosting.BuildConfig.API_BASE_URL
 import mikhail.shell.video.hosting.data.api.AuthApi
 import mikhail.shell.video.hosting.data.api.ChannelApi
 import mikhail.shell.video.hosting.data.api.CommentApi
@@ -21,15 +20,15 @@ import mikhail.shell.video.hosting.data.converters.EnumConverterFactory
 import mikhail.shell.video.hosting.data.converters.InstantConverter
 import mikhail.shell.video.hosting.data.providers.AndroidFileProvider
 import mikhail.shell.video.hosting.domain.providers.FileProvider
+import mikhail.shell.video.hosting.domain.providers.UserDetailsProvider
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.converter.scalars.ScalarsConverterFactory
 import retrofit2.create
+import javax.inject.Named
 import javax.inject.Singleton
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -43,11 +42,7 @@ object ApiModule {
 
     @Provides
     @Singleton
-    fun provideHttpClient(tokenInterceptor: TokenInterceptor) = OkHttpClient.Builder()
-        .readTimeout(60.seconds)
-        .writeTimeout(60.seconds)
-        .addInterceptor(tokenInterceptor)
-        .build()
+    fun provideTokenInterceptor(userDetailsProvider: UserDetailsProvider) = TokenInterceptor(userDetailsProvider)
 
     @Provides
     @Singleton
@@ -75,12 +70,13 @@ object ApiModule {
     @Singleton
     fun provideRetrofit(
         httpClient: OkHttpClient,
+        @Named("baseUrl") baseUrl: String,
         enumConverterFactory: EnumConverterFactory,
         scalarsConverterFactory: ScalarsConverterFactory,
         gsonConverterFactory: GsonConverterFactory
     ) = Retrofit.Builder()
         .client(httpClient)
-        .baseUrl("$API_BASE_URL/")
+        .baseUrl(baseUrl)
         .addConverterFactory(enumConverterFactory)
         .addConverterFactory(scalarsConverterFactory)
         .addConverterFactory(gsonConverterFactory)

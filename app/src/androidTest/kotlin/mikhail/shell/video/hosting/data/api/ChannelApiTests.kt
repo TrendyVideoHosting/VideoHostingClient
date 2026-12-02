@@ -1,16 +1,12 @@
 package mikhail.shell.video.hosting.data.api
 
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.gson.Gson
-import com.google.gson.GsonBuilder
 import com.google.gson.JsonParser
-import com.google.gson.TypeAdapter
-import com.google.gson.stream.JsonReader
-import com.google.gson.stream.JsonWriter
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.test.runTest
-import mikhail.shell.video.hosting.data.converters.EnumConverterFactory
 import mikhail.shell.video.hosting.data.dto.ChannelCreationErrorResponse
 import mikhail.shell.video.hosting.data.dto.ChannelDto
 import mikhail.shell.video.hosting.data.dto.ChannelEditingErrorResponse
@@ -24,9 +20,6 @@ import mikhail.shell.video.hosting.domain.errors.TextError
 import mikhail.shell.video.hosting.domain.models.Subscription
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import okhttp3.OkHttpClient
-import okhttp3.tls.HandshakeCertificates
-import okhttp3.tls.HeldCertificate
 import org.junit.After
 import org.junit.Assert
 import org.junit.Before
@@ -34,137 +27,30 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import retrofit2.HttpException
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
-import retrofit2.converter.scalars.ScalarsConverterFactory
-import retrofit2.create
-import kotlin.time.Clock
-import kotlin.time.Instant
+import java.nio.charset.Charset
+import javax.inject.Inject
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class ChannelApiTests {
     @get:Rule
     val hiltAndroidRule = HiltAndroidRule(this)
+    @Inject
     lateinit var server: MockWebServer
-    lateinit var client: OkHttpClient
+    @Inject
     lateinit var gson: Gson
-    lateinit var scalarsConverterFactory: ScalarsConverterFactory
-    lateinit var gsonConverterFactory: GsonConverterFactory
-    lateinit var enumConverterFactory: EnumConverterFactory
-    lateinit var retrofit: Retrofit
+    @Inject
     lateinit var api: ChannelApi
 
     @Before
     fun init() {
-        val certificate = HeldCertificate.Builder()
-            .addSubjectAlternativeName("localhost")
-            .build()
-
-        server = MockWebServer()
-        val serverCertificates = HandshakeCertificates.Builder()
-            .heldCertificate(certificate)
-            .build()
-        server.useHttps(serverCertificates.sslSocketFactory())
-        server.start()
-
-        val clientCertificates = HandshakeCertificates.Builder()
-            .addTrustedCertificate(certificate.certificate)
-            .build()
-        client = OkHttpClient.Builder()
-            .sslSocketFactory(
-                clientCertificates.sslSocketFactory(),
-                clientCertificates.trustManager
-            )
-            .build()
-        gson = GsonBuilder()
-            .registerTypeAdapter(Instant::class.java, object : TypeAdapter<Instant>() {
-                override fun write(out: JsonWriter?, value: Instant?) {
-                    out?.value(value?.toString())
-                }
-
-                override fun read(`in`: JsonReader?): Instant {
-                    return `in`?.let { Instant.parse(it.nextString()) } ?: Clock.System.now()
-                }
-            })
-            .create()
-        enumConverterFactory = EnumConverterFactory(gson)
-        scalarsConverterFactory = ScalarsConverterFactory.create()
-        gsonConverterFactory = GsonConverterFactory.create(gson)
-        retrofit = Retrofit.Builder()
-            .baseUrl(server.url("/"))
-            .client(client)
-            .addConverterFactory(scalarsConverterFactory)
-            .addConverterFactory(gsonConverterFactory)
-            .build()
-
-        api = retrofit.create()
+        hiltAndroidRule.inject()
     }
-
-    @Test
-    fun fetchChannelDetails_validChannelId_returnsChannelForUserDto() = runTest {
-        val expectedSubscribedTo = ChannelForUserDto(
-            channelId = 1,
-            ownerId = 1,
-            title = "Some channel",
-            alias = "some_channel",
-            description = "Some description here.",
-            subscribers = 100,
-            subscription = Subscription.SUBSCRIBED
-        )
-        server.enqueue(
-            MockResponse(
-                code = 200,
-                headers = standardJsonHeader,
-                body = """
-                        {
-                            "channel_id": 1,
-                            "owner_id": 1,
-                            "title": "Some channel",
-                            "alias": "some_channel",
-                            "description": "Some description here.",
-                            "subscribers": 100,
-                            "subscription": "subscribed"
-                        }
-                    """.trimIndent()
-            )
-        )
-        val actualSubscribedTo = api.fetchChannelDetails(1)
-        Assert.assertEquals(expectedSubscribedTo, actualSubscribedTo)
-
-        val expectedNotSubscribedTo = ChannelForUserDto(
-            channelId = 100,
-            ownerId = 2,
-            title = "Channel number 100",
-            alias = null,
-            description = null,
-            subscribers = 55,
-            subscription = Subscription.NOT_SUBSCRIBED
-        )
-        server.enqueue(
-            MockResponse(
-                code = 200,
-                headers = standardJsonHeader,
-                body = """
-                        {
-                            "channel_id": 100,
-                            "owner_id": 2,
-                            "title": "Channel number 100",
-                            "alias": null,
-                            "description": null,
-                            "subscribers": 55,
-                            "subscription": "not_subscribed"
-                        }
-                    """.trimIndent()
-            )
-        )
-        val actualNotSubscribedTo = api.fetchChannelDetails(100)
-        Assert.assertEquals(expectedNotSubscribedTo, actualNotSubscribedTo)
-    }
-
+    val TAG = "ChannelApiTests"
     @Test
     fun createChannel_validRequest_serializesChannelCreationRequestAndReturnsChannelDto() =
         runTest {
+            Log.d(TAG, System.identityHashCode(server).toString())
             val channelCreationRequest = ChannelCreationRequest(
                 title = "New channel",
                 alias = "new_channel",
@@ -194,12 +80,12 @@ class ChannelApiTests {
             val request = server.takeRequest()
             val expectedRequestJson = JsonParser.parseString(
                 """
-            {
-                "title": "New channel",
-                "alias": "new_channel",
-                "description": "New description here."
-            }
-        """.trimIndent()
+                        {
+                            "title": "New channel",
+                            "alias": "new_channel",
+                            "description": "New description here."
+                        }
+                    """.trimIndent()
             )
             val actualRequestJson = JsonParser.parseString(request.getJsonPart("channel")!!)
             Assert.assertEquals(expectedRequestJson, actualRequestJson)
@@ -218,6 +104,7 @@ class ChannelApiTests {
     @Test
     fun createChannel_notValidRequest_serializesChannelCreationRequestAndReturnsErrorResponse() =
         runTest {
+            Log.d(TAG, System.identityHashCode(server).toString())
             // TODO: multiply for different test cases? (for different errors)
             val expectedErrorResponse = ChannelCreationErrorResponse(
                 titleError = TextError.EXISTS,
@@ -582,15 +469,147 @@ class ChannelApiTests {
 
             val recordedRequest = server.takeRequest()
 
-            val actualChannelId = recordedRequest.url.queryParameter("channel_id")?.toLong()
+            val pathVariables = recordedRequest.url.getPathVariables("/api/channels/{channel_id}/subscription")
+            val actualChannelId = pathVariables["channel_id"]!!.toLong()
             Assert.assertEquals(expectedChannelId, actualChannelId)
-            val actualSubscription = recordedRequest.url.queryParameter("subscription")
+
+            val formUrlEncodedVariables = recordedRequest.body!!.string(Charset.forName("utf-8")).getFormUrlEncoded()
+            val actualSubscription = formUrlEncodedVariables["subscription"]
             Assert.assertEquals(gson.toJsonTree(expectedSubscription).asString, actualSubscription)
+
             val actualMessagingToken = recordedRequest.headers["Messaging-Token"]
             Assert.assertNotNull(expectedMessagingToken, actualMessagingToken)
-
             Assert.assertEquals(expectedChannel, actualChannel)
         }
+    }
+
+    @Test
+    fun fetchChannel_validId_getsIdAndReturnsChannelDto() = runTest {
+        server.enqueue(
+            MockResponse(
+                code = 200,
+                headers = standardJsonHeader,
+                body = """
+                    {
+                        "channel_id": 3,
+                        "owner_id": 1,
+                        "title": "Daily Science",
+                        "alias": "daily_science",
+                        "description": "Discover interesting scientific facts and research.",
+                        "subscribers": 23400
+                    }
+                """.trimIndent()
+            )
+        )
+
+        val expectedChannelDto = ChannelDto(
+            channelId = 3L,
+            ownerId = 1,
+            title = "Daily Science",
+            alias = "daily_science",
+            description = "Discover interesting scientific facts and research.",
+            subscribers = 23400L
+        )
+        val actualChannelDto = api.fetchChannel(3)
+
+        val recordedRequest = server.takeRequest()
+        val pathVariables = recordedRequest.url.getPathVariables("/api/channels/{channel_id}")
+        val actualChannelId = pathVariables["channel_id"]!!.toLong()
+        Assert.assertEquals(3, actualChannelId)
+
+        Assert.assertEquals(expectedChannelDto, actualChannelDto)
+    }
+
+    @Test
+    fun fetchChannelDetails_validChannelId_getsIdAndReturnsChannelForUserDto() = runTest {
+        val expectedSubscribedTo = ChannelForUserDto(
+            channelId = 1,
+            ownerId = 1,
+            title = "Some channel",
+            alias = "some_channel",
+            description = "Some description here.",
+            subscribers = 100,
+            subscription = Subscription.SUBSCRIBED
+        )
+        server.enqueue(
+            MockResponse(
+                code = 200,
+                headers = standardJsonHeader,
+                body = """
+                        {
+                            "channel_id": 1,
+                            "owner_id": 1,
+                            "title": "Some channel",
+                            "alias": "some_channel",
+                            "description": "Some description here.",
+                            "subscribers": 100,
+                            "subscription": "subscribed"
+                        }
+                    """.trimIndent()
+            )
+        )
+        val actualSubscribedTo = api.fetchChannelDetails(1)
+        Assert.assertEquals(expectedSubscribedTo, actualSubscribedTo)
+
+        val expectedNotSubscribedTo = ChannelForUserDto(
+            channelId = 100,
+            ownerId = 2,
+            title = "Channel number 100",
+            alias = null,
+            description = null,
+            subscribers = 55,
+            subscription = Subscription.NOT_SUBSCRIBED
+        )
+        server.enqueue(
+            MockResponse(
+                code = 200,
+                headers = standardJsonHeader,
+                body = """
+                        {
+                            "channel_id": 100,
+                            "owner_id": 2,
+                            "title": "Channel number 100",
+                            "alias": null,
+                            "description": null,
+                            "subscribers": 55,
+                            "subscription": "not_subscribed"
+                        }
+                    """.trimIndent()
+            )
+        )
+        val actualNotSubscribedTo = api.fetchChannelDetails(100)
+        Assert.assertEquals(expectedNotSubscribedTo, actualNotSubscribedTo)
+    }
+
+    @Test
+    fun removeChannel_validId_getsIdAndReturnsOk () = runTest {
+        server.enqueue(MockResponse(code = 200))
+        api.removeChannel(1)
+        val request = server.takeRequest()
+        val pathVars = request.url.getPathVariables("/api/channels/{channel_id}")
+        Assert.assertEquals(1, pathVars["channel_id"]!!.toLong())
+    }
+
+    @Test
+    fun existsByTitle_validRequest_getsRequestAndReturnsOk () = runTest {
+        server.enqueue(MockResponse(code = 200))
+        api.existsByTitle(1, "Some title")
+        val recordedRequest = server.takeRequest()
+        val actualChannelId = recordedRequest.url.queryParameter("channel_id")!!.toLong()
+        Assert.assertEquals(1L, actualChannelId)
+        val actualTitle = recordedRequest.url.queryParameter("title")!!
+        Assert.assertEquals("Some title", actualTitle)
+    }
+
+    @Test
+    fun existsByAlias_validRequest_getsRequestAndReturnsOk () = runTest {
+        server.enqueue(MockResponse(code = 200))
+        api.existsByAlias(1, "some_alias")
+        val recordedRequest = server.takeRequest()
+        val actualChannelId = recordedRequest.url.queryParameter("channel_id")!!.toLong()
+        Assert.assertEquals(1L, actualChannelId)
+        val actualAlias = recordedRequest.url.queryParameter("alias")!!
+        Assert.assertEquals("some_alias", actualAlias)
     }
 
     @After
