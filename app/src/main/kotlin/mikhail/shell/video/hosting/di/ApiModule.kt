@@ -1,6 +1,5 @@
 package mikhail.shell.video.hosting.di
 
-import android.content.Context
 import com.google.firebase.Firebase
 import com.google.firebase.messaging.messaging
 import com.google.gson.Gson
@@ -8,19 +7,14 @@ import com.google.gson.GsonBuilder
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import mikhail.shell.video.hosting.data.api.AuthApi
 import mikhail.shell.video.hosting.data.api.ChannelApi
 import mikhail.shell.video.hosting.data.api.CommentApi
-import mikhail.shell.video.hosting.data.api.TokenInterceptor
 import mikhail.shell.video.hosting.data.api.UserApi
 import mikhail.shell.video.hosting.data.api.VideoApi
 import mikhail.shell.video.hosting.data.converters.EnumConverterFactory
 import mikhail.shell.video.hosting.data.converters.InstantConverter
-import mikhail.shell.video.hosting.data.providers.AndroidFileProvider
-import mikhail.shell.video.hosting.domain.providers.FileProvider
-import mikhail.shell.video.hosting.domain.providers.UserDetailsProvider
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -33,30 +27,11 @@ import kotlin.time.Instant
 @Module
 @InstallIn(SingletonComponent::class)
 object ApiModule {
-
-    @Provides
-    @Singleton
-    fun provideAndroidFileProvider(
-        @ApplicationContext appContext: Context
-    ): FileProvider = AndroidFileProvider(appContext)
-
-    @Provides
-    @Singleton
-    fun provideTokenInterceptor(userDetailsProvider: UserDetailsProvider) = TokenInterceptor(userDetailsProvider)
-
-    @Provides
-    @Singleton
-    fun provideInstantConverter() = InstantConverter()
-
     @Provides
     @Singleton
     fun provideGson(instantConverter: InstantConverter) = GsonBuilder()
         .registerTypeAdapter(Instant::class.java, instantConverter)
         .create()
-
-    @Provides
-    @Singleton
-    fun provideEnumConverterFactory(gson: Gson) = EnumConverterFactory(gson)
 
     @Provides
     @Singleton

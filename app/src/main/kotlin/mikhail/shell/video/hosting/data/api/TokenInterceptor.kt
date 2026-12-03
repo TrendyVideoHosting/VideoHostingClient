@@ -3,8 +3,11 @@ package mikhail.shell.video.hosting.data.api
 import mikhail.shell.video.hosting.domain.providers.UserDetailsProvider
 import okhttp3.Interceptor
 import okhttp3.Response
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class TokenInterceptor(
+@Singleton
+class TokenInterceptor @Inject constructor(
     private val provider: UserDetailsProvider
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {

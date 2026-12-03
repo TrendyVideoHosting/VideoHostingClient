@@ -4,8 +4,11 @@ import com.google.gson.Gson
 import retrofit2.Converter
 import retrofit2.Retrofit
 import java.lang.reflect.Type
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class EnumConverterFactory(
+@Singleton
+class EnumConverterFactory @Inject constructor(
     private val gson: Gson
 ) : Converter.Factory() {
     override fun stringConverter(

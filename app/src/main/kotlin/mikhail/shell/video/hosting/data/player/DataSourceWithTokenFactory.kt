@@ -5,7 +5,9 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.HttpDataSource
 import mikhail.shell.video.hosting.domain.providers.UserDetailsProvider
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 @UnstableApi
 class DataSourceWithTokenFactory @Inject constructor(
     private val provider: UserDetailsProvider

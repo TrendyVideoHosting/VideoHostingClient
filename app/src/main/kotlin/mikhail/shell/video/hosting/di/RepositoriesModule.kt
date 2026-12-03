@@ -4,6 +4,7 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import mikhail.shell.video.hosting.data.providers.AndroidFileProvider
 import mikhail.shell.video.hosting.data.providers.AndroidUiPreferencesProvider
 import mikhail.shell.video.hosting.data.providers.AndroidUserDetailsProvider
 import mikhail.shell.video.hosting.data.repositories.AuthRepositoryWithApi
@@ -11,6 +12,7 @@ import mikhail.shell.video.hosting.data.repositories.ChannelRepositoryWithApi
 import mikhail.shell.video.hosting.data.repositories.CommentRepositoryWithApi
 import mikhail.shell.video.hosting.data.repositories.UserRepositoryWithApi
 import mikhail.shell.video.hosting.data.repositories.VideoRepositoryWithApi
+import mikhail.shell.video.hosting.domain.providers.FileProvider
 import mikhail.shell.video.hosting.domain.providers.UiPreferencesProvider
 import mikhail.shell.video.hosting.domain.providers.UserDetailsProvider
 import mikhail.shell.video.hosting.domain.repositories.AuthRepository
@@ -50,4 +52,8 @@ abstract class RepositoriesModule {
     @Binds
     @Singleton
     abstract fun bindUiPreferencesProvider(provider: AndroidUiPreferencesProvider) : UiPreferencesProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindFileProvider(provider: AndroidFileProvider): FileProvider
 }
