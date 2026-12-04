@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
-class MockServerUtilsTests {
+class ApiTestUtilsTests {
     @get:Rule
     val hiltAndroidRule = HiltAndroidRule(this)
     private val scheme = "https"

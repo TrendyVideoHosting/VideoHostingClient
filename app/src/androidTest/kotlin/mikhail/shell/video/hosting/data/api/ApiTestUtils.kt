@@ -1,11 +1,13 @@
 package mikhail.shell.video.hosting.data.api
 
+import android.util.Log
 import mockwebserver3.RecordedRequest
 import okhttp3.Headers
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartReader
 import okio.Buffer
+import okio.ByteString
 
 val standardJsonHeader = Headers.headersOf("Content-Type", "application/json")
 
@@ -45,7 +47,8 @@ fun HttpUrl.getPathVariables(pathTpl: String): Map<String, String> {
     return variables
 }
 
-fun RecordedRequest.getJsonPart(name: String): String? {
+fun RecordedRequest.getPart(name: String, type: String): ByteString? {
+    val (type, subtype) = type.split("/")
     val contentType = headers["Content-Type"]
         ?.toMediaTypeOrNull() ?: return null
 
@@ -61,6 +64,9 @@ fun RecordedRequest.getJsonPart(name: String): String? {
     MultipartReader(Buffer().write(requestBody), boundary).use { reader ->
         while (true) {
             val part = reader.nextPart() ?: return null
+            part.headers.forEach { (header, value) ->
+                Log.d("RecordedRequest.getPart", "$header: $value")
+            }
 
             val disposition = part.headers["Content-Disposition"] ?: continue
 
@@ -68,11 +74,13 @@ fun RecordedRequest.getJsonPart(name: String): String? {
                 .find(disposition)
                 ?.groupValues?.get(1)
 
-            val isJson = part.headers["Content-Type"]?.toMediaTypeOrNull()
-                ?.let { it.type == "application" && it.subtype == "json" } == true
+            val isOfType = part.headers["Content-Type"]?.toMediaTypeOrNull()
+                ?.let {
+                    it.type == type && it.subtype == subtype
+                } == true
 
-            if (partName == name && isJson) {
-                return part.body.readUtf8()
+            if (partName == name && isOfType) {
+                return part.body.readByteString() // TODO check for both json and files
             }
         }
     }

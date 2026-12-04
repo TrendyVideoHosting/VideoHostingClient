@@ -1,6 +1,5 @@
 package mikhail.shell.video.hosting.data.api
 
-import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.gson.Gson
 import com.google.gson.JsonParser
@@ -15,11 +14,13 @@ import mikhail.shell.video.hosting.data.dto.EditingActionDto
 import mikhail.shell.video.hosting.data.repositories.ChannelCreationRequest
 import mikhail.shell.video.hosting.data.repositories.ChannelEditingRequest
 import mikhail.shell.video.hosting.data.utils.parseErrorResponse
+import mikhail.shell.video.hosting.data.utils.toRequestBody
 import mikhail.shell.video.hosting.domain.errors.FileError
 import mikhail.shell.video.hosting.domain.errors.TextError
 import mikhail.shell.video.hosting.domain.models.Subscription
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okhttp3.MultipartBody
 import org.junit.After
 import org.junit.Assert
 import org.junit.Before
@@ -50,7 +51,6 @@ class ChannelApiTests {
     @Test
     fun createChannel_validRequest_serializesChannelCreationRequestAndReturnsChannelDto() =
         runTest {
-            Log.d(TAG, System.identityHashCode(server).toString())
             val channelCreationRequest = ChannelCreationRequest(
                 title = "New channel",
                 alias = "new_channel",
@@ -74,8 +74,16 @@ class ChannelApiTests {
             )
             val actualCreatedChannel = api.createChannel(
                 channel = channelCreationRequest,
-                logo = null, // TODO
-                header = null // TODO
+                logo = MultipartBody.Part.createFormData(
+                    body = byteArrayOf(1, 2, 3, 4).toRequestBody(mimeType = "image/png"),
+                    name = "logo",
+                    filename = "logo.png"
+                ),
+                header = MultipartBody.Part.createFormData(
+                    body = byteArrayOf(1, 2, 3, 4).toRequestBody(mimeType = "image/png"),
+                    name = "header",
+                    filename = "header.png"
+                )
             )
             val request = server.takeRequest()
             val expectedRequestJson = JsonParser.parseString(
@@ -87,8 +95,23 @@ class ChannelApiTests {
                         }
                     """.trimIndent()
             )
-            val actualRequestJson = JsonParser.parseString(request.getJsonPart("channel")!!)
+            val actualRequestJson = JsonParser.parseString(
+                request.getPart(
+                    name = "channel",
+                    type = "application/json"
+                )!!.utf8()
+            )
             Assert.assertEquals(expectedRequestJson, actualRequestJson)
+            val actualLogo = request.getPart(
+                name = "logo",
+                type = "image/png"
+            )!!.toByteArray()
+            Assert.assertArrayEquals(byteArrayOf(1, 2, 3, 4), actualLogo)
+            val actualHeader = request.getPart(
+                name = "header",
+                type = "image/png"
+            )!!.toByteArray()
+            Assert.assertArrayEquals(byteArrayOf(1, 2, 3, 4), actualHeader)
 
             val expectedCreatedChannel = ChannelDto(
                 channelId = 100,
@@ -104,7 +127,6 @@ class ChannelApiTests {
     @Test
     fun createChannel_notValidRequest_serializesChannelCreationRequestAndReturnsErrorResponse() =
         runTest {
-            Log.d(TAG, System.identityHashCode(server).toString())
             // TODO: multiply for different test cases? (for different errors)
             val expectedErrorResponse = ChannelCreationErrorResponse(
                 titleError = TextError.EXISTS,
@@ -188,8 +210,12 @@ class ChannelApiTests {
                 header = null // TODO
             )
             val recordedRequest = server.takeRequest()
-            val actualChannelEditingRequest =
-                JsonParser.parseString(recordedRequest.getJsonPart("channel"))
+            val actualChannelEditingRequest = JsonParser.parseString(
+                    recordedRequest.getPart(
+                        name = "channel",
+                        type = "application/json"
+                    )!!.utf8()
+            )
             val expectedChannelEditingRequest = JsonParser.parseString(
                 """
                 {
