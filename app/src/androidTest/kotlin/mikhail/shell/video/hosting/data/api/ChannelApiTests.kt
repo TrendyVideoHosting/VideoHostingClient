@@ -206,8 +206,22 @@ class ChannelApiTests {
             )
             val actualEditedChannel = api.editChannel(
                 channel = channelEditingRequest,
-                logo = null, // TODO
-                header = null // TODO
+                logo = when (channelEditingRequest.logoAction) {
+                    EditingActionDto.EDIT -> MultipartBody.Part.createFormData(
+                        body = byteArrayOf(1, 2, 3, 4).toRequestBody(mimeType = "image/png"),
+                        name = "logo",
+                        filename = "logo.png"
+                    )
+                    else -> null
+                },
+                header = when (channelEditingRequest.headerAction) {
+                    EditingActionDto.EDIT -> MultipartBody.Part.createFormData(
+                        body = byteArrayOf(1, 2, 3, 4).toRequestBody(mimeType = "image/png"),
+                        name = "header",
+                        filename = "header.png"
+                    )
+                    else -> null
+                }
             )
             val recordedRequest = server.takeRequest()
             val actualChannelEditingRequest = JsonParser.parseString(
@@ -218,17 +232,28 @@ class ChannelApiTests {
             )
             val expectedChannelEditingRequest = JsonParser.parseString(
                 """
-                {
-                    "channel_id": 1,
-                    "title": "Edited channel",
-                    "alias": "edited_channel",
-                    "description": "Edited description.",
-                    "logo_action": "$string",
-                    "header_action": "$string"
-                }
-            """.trimIndent()
+                        {
+                            "channel_id": 1,
+                            "title": "Edited channel",
+                            "alias": "edited_channel",
+                            "description": "Edited description.",
+                            "logo_action": "$string",
+                            "header_action": "$string"
+                        }
+                    """.trimIndent()
             )
             Assert.assertEquals(expectedChannelEditingRequest, actualChannelEditingRequest)
+            val actualLogo = recordedRequest.getPart(
+                name = "logo",
+                type = "image/png"
+            )!!.toByteArray()
+            Assert.assertArrayEquals(byteArrayOf(1, 2, 3, 4), actualLogo)
+            val actualHeader = recordedRequest.getPart(
+                name = "header",
+                type = "image/png"
+            )!!.toByteArray()
+            Assert.assertArrayEquals(byteArrayOf(1, 2, 3, 4), actualHeader)
+
             val expectedEditedChannel = ChannelDto(
                 channelId = 1,
                 ownerId = 1,
@@ -499,7 +524,7 @@ class ChannelApiTests {
             val actualChannelId = pathVariables["channel_id"]!!.toLong()
             Assert.assertEquals(expectedChannelId, actualChannelId)
 
-            val formUrlEncodedVariables = recordedRequest.body!!.string(Charset.forName("utf-8")).getFormUrlEncoded()
+            val formUrlEncodedVariables = recordedRequest.body!!.string(Charset.forName("utf-8")).getFromFormUrlEncoded()
             val actualSubscription = formUrlEncodedVariables["subscription"]
             Assert.assertEquals(gson.toJsonTree(expectedSubscription).asString, actualSubscription)
 

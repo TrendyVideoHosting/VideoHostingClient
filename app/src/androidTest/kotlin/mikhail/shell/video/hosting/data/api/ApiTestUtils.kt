@@ -8,13 +8,18 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartReader
 import okio.Buffer
 import okio.ByteString
+import java.net.URLDecoder
+import java.nio.charset.Charset
 
 val standardJsonHeader = Headers.headersOf("Content-Type", "application/json")
 
 private val variableRegex = Regex("\\{(.+)\\}")
 
-fun String.getFormUrlEncoded(): Map<String, String> {
-    return split("&").associate {
+fun String.getFromFormUrlEncoded(): Map<String, String> {
+    return URLDecoder.decode(
+        this,
+        Charset.forName("utf-8")
+    ).split("&").associate {
         val (key, value) = it.split("=")
         key to value
     }
@@ -27,16 +32,16 @@ fun HttpUrl.getPathVariables(pathTpl: String): Map<String, String> {
         .split("/")
     val receivedPathSegments = encodedPathSegments
     pathTplSegments.forEachIndexed { i, segment ->
-            val varName =
-                variableRegex.matchEntire(segment)?.groupValues[1]
-            if (varName != null) {
-                segmentPositions[i] = varName
-            } else {
-                require(pathTplSegments[i] == receivedPathSegments[i]) {
-                    "$encodedPath does not match $pathTpl"
-                }
+        val varName =
+            variableRegex.matchEntire(segment)?.groupValues[1]
+        if (varName != null) {
+            segmentPositions[i] = varName
+        } else {
+            require(pathTplSegments[i] == receivedPathSegments[i]) {
+                "$encodedPath does not match $pathTpl"
             }
         }
+    }
 
     val variables = mutableMapOf<String, String>()
     receivedPathSegments.forEachIndexed { i, segment ->
