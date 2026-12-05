@@ -8,6 +8,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.test.runTest
 import mikhail.shell.video.hosting.data.dto.UserCreationRequest
 import mikhail.shell.video.hosting.domain.models.AuthModel
+import mikhail.shell.video.hosting.domain.models.UserNameCheckPurpose
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.Headers
@@ -75,7 +76,7 @@ class AuthApiTests {
         server.enqueue(
             MockResponse(code = 200)
         )
-        api.requestSignUpWithPassword("some@mail.com")
+        api.requestSigningUpWithPassword("some@mail.com")
         val recordedRequest = server.takeRequest()
         val requestData = recordedRequest.body!!.utf8().getFromFormUrlEncoded()
         val actualEmail = requestData["user_name"]
@@ -91,18 +92,15 @@ class AuthApiTests {
                 body = "token"
             )
         )
-        val actualToken = api.verifySignUpWithPassword(
+        val actualToken = api.verifySigningUpWithPassword(
             userName = "some@mail.com",
             code = "abcd"
         )
 
         val recordedRequest = server.takeRequest()
-        val expectedRequestData = mapOf(
-            "user_name" to "some@mail.com",
-            "code" to "abcd"
-        )
         val actualRequestData = recordedRequest.body!!.utf8().getFromFormUrlEncoded()
-        Assert.assertEquals(expectedRequestData, actualRequestData)
+        Assert.assertEquals("some@mail.com", actualRequestData["user_name"])
+        Assert.assertEquals("abcd", actualRequestData["code"])
 
         Assert.assertEquals("token", actualToken)
     }
@@ -125,7 +123,7 @@ class AuthApiTests {
             token = "long_lived_token",
             userId = 1L
         )
-        val actualAuthModel = api.confirmSignUpWithPassword(
+        val actualAuthModel = api.confirmSigningUpWithPassword(
             token = "short_lived_token",
             user = UserCreationRequest(
                 nick = "some_nick",
@@ -146,6 +144,99 @@ class AuthApiTests {
         Assert.assertEquals(expectedUserCreationRequest, actualUserCreationRequest)
 
         Assert.assertEquals(expectedAuthModel, actualAuthModel)
+    }
+
+    @Test
+    fun requestPasswordReset_validUserName_returnsSuccess() = runTest {
+        server.enqueue(
+            MockResponse(
+                code = 200,
+                headers = Headers.headersOf("Content-Type", "text/plain"),
+                body = "1"
+            )
+        )
+        api.requestPasswordReset("some@mail.com")
+        val recordedRequest = server.takeRequest()
+        val requestData = recordedRequest.body!!.utf8().getFromFormUrlEncoded()
+        val actualUserName = requestData["user_name"]
+        Assert.assertEquals("some@mail.com", actualUserName)
+    }
+
+    @Test
+    fun verifyPasswordReset_validCredentials_returnsSignUpToken() = runTest {
+        server.enqueue(
+            MockResponse(
+                code = 200,
+                headers = Headers.headersOf("Content-Type", "text/plain"),
+                body = "token"
+            )
+        )
+        val actualToken = api.verifyPasswordReset(
+            userId = 1,
+            code = "abcd"
+        )
+
+        val recordedRequest = server.takeRequest()
+        val actualRequestData = recordedRequest.body!!.utf8().getFromFormUrlEncoded()
+        Assert.assertEquals(1L, actualRequestData["user_id"]!!.toLong())
+        Assert.assertEquals("abcd", actualRequestData["code"])
+
+        Assert.assertEquals("token", actualToken)
+    }
+
+    @Test
+    fun confirmPasswordReset_validRequestData_returnsAuthModel () = runTest {
+        server.enqueue(
+            MockResponse(
+                code = 200,
+                headers = standardJsonHeader,
+                """
+                    {
+                        "token": "long_lived_token",
+                        "user_id": 1
+                    }
+                """.trimIndent()
+            )
+        )
+        val expectedAuthModel = AuthModel(
+            token = "long_lived_token",
+            userId = 1L
+        )
+        val actualAuthModel = api.confirmPasswordReset(
+            token = "short_lived_token",
+            password = "some_password"
+        )
+
+        val recordedRequest = server.takeRequest()
+        val actualShortLivedToken = recordedRequest.headers["Authorization"]!!.substringAfter("Bearer ")
+        Assert.assertEquals("short_lived_token", actualShortLivedToken)
+        val actualRequestData = recordedRequest.body!!.utf8().getFromFormUrlEncoded()
+        Assert.assertEquals("some_password", actualRequestData["password"])
+
+        Assert.assertEquals(expectedAuthModel, actualAuthModel)
+    }
+
+    @Test
+    fun signOut_returnsSuccess() = runTest {
+        api.signOut() // TODO check jwt in each request or just in one place
+    }
+
+    @Test
+    fun checkUserName_returnsSuccess() = runTest {
+        val purposeStrings = listOf("sign_in", "sign_up", "reset")
+        val purposeEntries = UserNameCheckPurpose.entries
+        for ((purposeString, purpose) in purposeStrings zip purposeEntries) {
+            server.enqueue(MockResponse(code = 200))
+            api.checkUserName(
+                userName = "some@mail.com",
+                purpose = purpose
+            )
+            val recordedRequest = server.takeRequest()
+            val actualUserName = recordedRequest.url.queryParameter("user_name")
+            val actualPurpose = recordedRequest.url.queryParameter("purpose")
+            Assert.assertEquals("some@mail.com", actualUserName)
+            Assert.assertEquals(purposeString, actualPurpose)
+        }
     }
 
     @After

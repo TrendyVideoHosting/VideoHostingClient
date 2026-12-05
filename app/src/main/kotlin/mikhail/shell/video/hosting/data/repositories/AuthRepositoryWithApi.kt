@@ -60,7 +60,7 @@ class AuthRepositoryWithApi @Inject constructor(
             errors?.get("user_name_error")?: UnexpectedError
         }
     ) {
-        authApi.requestSignUpWithPassword(userName)
+        authApi.requestSigningUpWithPassword(userName)
     }
 
     override suspend fun verifySignUpWithPassword(
@@ -72,7 +72,7 @@ class AuthRepositoryWithApi @Inject constructor(
             errors?.get("code_error")?: UnexpectedError
         }
     ) {
-        authApi.verifySignUpWithPassword(userName, code)
+        authApi.verifySigningUpWithPassword(userName, code)
     }
 
     override suspend fun confirmSignUpWithPassword(
@@ -91,7 +91,7 @@ class AuthRepositoryWithApi @Inject constructor(
             password = user.password,
             nick = user.nick
         )
-        authApi.confirmSignUpWithPassword(
+        authApi.confirmSigningUpWithPassword(
             token = "Bearer ${user.token}",
             user = userRequest
         )
@@ -107,7 +107,7 @@ class AuthRepositoryWithApi @Inject constructor(
             errors?.get("user_name_error")?: UnexpectedError
         }
     ) {
-        authApi.requestResetPassword(userName)
+        authApi.requestPasswordReset(userName)
     }
 
     override suspend fun verifyResetPassword(
@@ -119,7 +119,7 @@ class AuthRepositoryWithApi @Inject constructor(
             errors?.get("code_error")?: UnexpectedError
         }
     ) {
-        authApi.verifyResetPassword(
+        authApi.verifyPasswordReset(
             userId = userId,
             code = code
         )
@@ -134,7 +134,7 @@ class AuthRepositoryWithApi @Inject constructor(
             errors?.get("password_error")?: UnexpectedError
         }
     ) {
-        authApi.confirmResetPassword(
+        authApi.confirmPasswordReset(
             token = token,
             password = password
         )

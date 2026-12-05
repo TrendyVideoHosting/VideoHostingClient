@@ -20,35 +20,35 @@ interface AuthApi {
     ): AuthModel
     @POST("auth/sign-up/password/request")
     @FormUrlEncoded
-    suspend fun requestSignUpWithPassword(@Field("user_name") userName: String)
+    suspend fun requestSigningUpWithPassword(@Field("user_name") userName: String)
     @POST("auth/sign-up/password/verification")
     @FormUrlEncoded
-    suspend fun verifySignUpWithPassword(
+    suspend fun verifySigningUpWithPassword(
         @Field("user_name") userName: String,
         @Field("code") code: String
     ): String
     @POST("auth/sign-up/password/confirm")
-    suspend fun confirmSignUpWithPassword(
+    suspend fun confirmSigningUpWithPassword(
         @Header("Authorization") token: String,
         @Body user: UserCreationRequest
     ): AuthModel
-    @POST("auth/sign-out")
-    suspend fun signOut()
     @POST("auth/reset/password/request")
     @FormUrlEncoded
-    suspend fun requestResetPassword(@Field("user_name") userName: String): Long
+    suspend fun requestPasswordReset(@Field("user_name") userName: String): Long
     @POST("auth/reset/password/verification")
     @FormUrlEncoded
-    suspend fun verifyResetPassword(
+    suspend fun verifyPasswordReset(
         @Field("user_id") userId: Long,
         @Field("code") code: String
     ): String
     @POST("auth/reset/password/confirmation")
     @FormUrlEncoded
-    suspend fun confirmResetPassword(
+    suspend fun confirmPasswordReset(
         @Header("Authorization") token: String,
         @Field("password") password: String
     ): AuthModel
+    @POST("auth/sign-out")
+    suspend fun signOut()
     @GET("auth/existence")
     suspend fun checkUserName(
         @Query("purpose") purpose: UserNameCheckPurpose,
