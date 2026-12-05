@@ -15,6 +15,8 @@ import kotlin.time.Instant
 interface CommentApi {
     @POST("comments")
     suspend fun save(@Body comment: CommentCreationRequest): CommentWithUserDto
+    @PUT("comments")
+    suspend fun edit(@Body comment: CommentEditingRequest): CommentWithUserDto
     @GET("comments/videos/{video_id}")
     suspend fun fetch(
         @Path("video_id") videoId: Long,
@@ -23,6 +25,4 @@ interface CommentApi {
     ): List<CommentWithUserDto>
     @DELETE("comments/{comment_id}")
     suspend fun remove(@Path("comment_id") commentId: Long)
-    @PUT("comments")
-    suspend fun edit(@Body comment: CommentEditingRequest): CommentWithUserDto
 }
